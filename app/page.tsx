@@ -495,7 +495,7 @@ export default function TodayPage() {
       .filter(event => /graduat/i.test(event.title))
       .sort((a, b) => a.date.localeCompare(b.date))[0];
     const lastClass = courses
-      .filter(course => course.endDate && course.endDate.slice(0, 10) >= today)
+      .filter(course => course.endDate && course.endDate.slice(0, 10) >= today && (!course.startDate || course.startDate.slice(0, 10) <= today))
       .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0]?.endDate?.slice(0, 10) || null;
     return {
       firstFinal: daysUntil(firstFinal?.date || null, today),
