@@ -34,6 +34,16 @@ describe('critical workflows must survive UI edits', () => {
     assert.match(source, /Expanded day details/);
     assert.match(source, /availabilityExpanded/);
   });
+  it('final countdown uses actual exam events rather than course end dates', () => {
+    const today = read('app/page.tsx');
+    assert.match(today, /firstFinal: daysUntil\(firstFinal\?\.date \|\| null, today\)/);
+    assert.doesNotMatch(today, /fallbackFinal/);
+    assert.match(today, /Last day of class/);
+    const calendar = read('app/calendar/page.tsx');
+    assert.match(calendar, /Upcoming finals/);
+    assert.match(calendar, /editCalendarEvent/);
+    assert.match(calendar, /editingEventId \? 'PATCH' : 'POST'/);
+  });
   it('Today displays completed work and logged study separately', () => {
     const source = read('app/page.tsx');
     assert.match(source, /completedTodayTasks/);
