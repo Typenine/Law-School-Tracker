@@ -162,6 +162,9 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [showEvents, setShowEvents] = useState<boolean>(true);
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [eventSaving, setEventSaving] = useState(false);
+  const upcomingFinals = useMemo(() => events.filter(event => (/\bfinal(?:\s+exam(?:ination)?)?\s*$/i.test(event.title) || /^final(?:\s+exam(?:ination)?)?\s*[:–—-]/i.test(event.title)) && event.date >= fmtYmd(new Date())).sort((a,b) => a.date.localeCompare(b.date)), [events]);
   const [eventForm, setEventForm] = useState<{
     title: string;
     category: EventCategory;
@@ -466,7 +469,8 @@ export default function CalendarPage() {
   }
 
   // Personal event functions
-  function openEventModal(dateKey?: string) {
+  function openEventModal(dateKey?: string, final = false) {
+    setEditingEventId(null);
     const today = new Date();
     let d: Date;
     if (dateKey) {
@@ -479,8 +483,8 @@ export default function CalendarPage() {
       d = today;
     }
     setEventForm({
-      title: '',
-      category: 'personal',
+      title: final ? 'Final exam: ' : '',
+      category: final ? 'school' : 'personal',
       date: fmtYmd(d),
       startTime: '',
       endTime: '',
@@ -488,6 +492,15 @@ export default function CalendarPage() {
       location: '',
       allDay: true,
     });
+    setEventModalOpen(true);
+  }
+
+  function editCalendarEvent(event: CalendarEvent) {
+    setEditingEventId(event.id);
+    setEventForm({ title: event.title, category: event.category, date: event.date,
+      startTime: event.startTime || '', endTime: event.endTime || '',
+      description: event.description || '', location: event.location || '',
+      allDay: event.allDay ?? !event.startTime });
     setEventModalOpen(true);
   }
 
@@ -503,10 +516,16 @@ export default function CalendarPage() {
       description: eventForm.description || null,
       location: eventForm.location || null,
     };
-    await apiFetch('/api/events', { method: 'POST', body });
-    setEventModalOpen(false);
-    try { notifyToast({ kind: 'success', message: 'Event created.' }); } catch {}
-    await refresh();
+    if (eventSaving) return;
+    setEventSaving(true);
+    try {
+      await apiFetch(editingEventId ? `/api/events/${editingEventId}` : '/api/events', { method: editingEventId ? 'PATCH' : 'POST', body });
+      setEventModalOpen(false);
+      notifyToast({ kind: 'success', message: editingEventId ? 'Event updated.' : 'Event created.' });
+      await refresh();
+    } catch (error: any) {
+      notifyToast({ kind: 'error', message: error?.message || 'Unable to save event.' });
+    } finally { setEventSaving(false); }
   }
 
   async function deleteEvent(id: string) {
@@ -633,12 +652,17 @@ export default function CalendarPage() {
           </div>
         </div>
       )}
+      <section className="card p-4 space-y-2">
+        <div className="flex items-center justify-between gap-2"><h3 className="font-medium">Upcoming finals</h3><button type="button" onClick={() => openEventModal(undefined, true)} className="px-3 py-1 rounded border border-amber-600/60 text-sm">Add final exam</button></div>
+        {upcomingFinals.length ? upcomingFinals.map(event => <div key={event.id} className="flex items-center justify-between gap-3 border-t border-white/10 pt-2 text-sm"><div><div>{event.title}</div><div className="text-xs text-slate-400">{new Date(event.date + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'})}{event.startTime ? ' · ' + fmt12(event.startTime) : ' · Time not set'}</div></div><button type="button" onClick={() => editCalendarEvent(event)} className="px-2 py-1 rounded border border-[#1b2344] text-xs">Edit</button></div>) : <p className="text-sm text-slate-400">No upcoming final exams scheduled.</p>}
+      </section>
+
       {/* Personal Event Modal */}
       {eventModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setEventModalOpen(false)}>
           <div className="w-full max-w-lg rounded border border-[#1b2344] bg-[#0b1020] p-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <div className="text-sm font-medium">Add personal event</div>
+              <div className="text-sm font-medium">{editingEventId ? 'Edit event' : 'Add event'}</div>
               <button onClick={() => setEventModalOpen(false)} className="text-xs underline">Close</button>
             </div>
             <div className="space-y-3">
@@ -649,7 +673,7 @@ export default function CalendarPage() {
               <div>
                 <label className="block text-xs mb-1">Category</label>
                 <div className="flex flex-wrap gap-2">
-                  {(['personal', 'work', 'health', 'social', 'other'] as EventCategory[]).map(cat => (
+                  {(['personal', 'school', 'work', 'health', 'social', 'other'] as EventCategory[]).map(cat => (
                     <button key={cat} onClick={() => setEventForm(f => ({ ...f, category: cat }))} className={`px-3 py-1.5 rounded border text-xs capitalize ${eventForm.category === cat ? 'border-purple-500 bg-purple-900/30' : 'border-[#1b2344]'}`} style={{ borderLeftColor: EVENT_CATEGORY_COLORS[cat], borderLeftWidth: 3 }}>
                       {cat}
                     </button>
@@ -691,7 +715,7 @@ export default function CalendarPage() {
                 <textarea value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} className="w-full bg-[#0b1020] border border-[#1b2344] rounded px-3 py-2 h-20" />
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={createPersonalEvent} className="px-3 py-2 rounded bg-purple-600 hover:bg-purple-500 disabled:opacity-50" disabled={!eventForm.title || !eventForm.date}>Create</button>
+                <button onClick={createPersonalEvent} className="px-3 py-2 rounded bg-purple-600 hover:bg-purple-500 disabled:opacity-50" disabled={eventSaving || !eventForm.title || !eventForm.date}>{eventSaving ? 'Saving…' : editingEventId ? 'Save changes' : 'Create'}</button>
                 <button onClick={() => setEventModalOpen(false)} className="px-3 py-2 rounded border border-[#1b2344]">Cancel</button>
               </div>
             </div>
@@ -803,6 +827,7 @@ export default function CalendarPage() {
                         {ev.startTime && <span className="text-slate-300/70">{fmt12(ev.startTime)}{ev.endTime ? `–${fmt12(ev.endTime)}` : ''}</span>}
                         {ev.location && <span className="text-slate-300/60 text-[10px]">@ {ev.location}</span>}
                         <span className="text-[9px] px-1 rounded bg-white/5 capitalize">{ev.category}</span>
+                        <button type="button" onClick={e => { e.stopPropagation(); editCalendarEvent(ev); }} className="text-[10px] text-blue-300 underline">Edit</button>
                       </div>
                       <button onClick={(e) => { e.stopPropagation(); deleteEvent(ev.id); }} className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 text-[10px] text-rose-400 hover:text-rose-300">×</button>
                     </li>
