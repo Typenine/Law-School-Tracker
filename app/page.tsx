@@ -489,16 +489,18 @@ export default function TodayPage() {
   const countdowns = useMemo(() => {
     const future = events.filter(event => event.date >= today);
     const firstFinal = future
-      .filter(event => /\b(final|exam)\b/i.test(event.title))
+      .filter(event => /\bfinal(?:\s+exam(?:ination)?)?\s*$/i.test(event.title) || /^final(?:\s+exam(?:ination)?)?\s*[:–—-]/i.test(event.title))
       .sort((a, b) => a.date.localeCompare(b.date))[0];
     const graduation = future
       .filter(event => /graduat/i.test(event.title))
       .sort((a, b) => a.date.localeCompare(b.date))[0];
-    const fallbackFinal = courses
+    const lastClass = courses
       .filter(course => course.endDate && course.endDate.slice(0, 10) >= today)
-      .sort((a, b) => String(a.endDate).localeCompare(String(b.endDate)))[0]?.endDate?.slice(0, 10) || null;
+      .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0]?.endDate?.slice(0, 10) || null;
     return {
-      firstFinal: daysUntil(firstFinal?.date || fallbackFinal, today),
+      firstFinal: daysUntil(firstFinal?.date || null, today),
+      firstFinalTitle: firstFinal?.title || null,
+      lastClass: daysUntil(lastClass, today),
       graduation: daysUntil(graduation?.date || "2027-05-23", today),
     };
   }, [courses, events, today]);
@@ -751,8 +753,10 @@ export default function TodayPage() {
             </article>}
 
             {dashboardSections.countdown && <article className="dash-card rail-card" style={{ order: dashboardOrder.indexOf('countdown') }}>
-              <div className="dash-eyebrow">Countdown</div>
-              <div className="count-row"><span>First final</span><strong className="gold">{countdowns.firstFinal == null ? "—" : `${countdowns.firstFinal} days`}</strong></div>
+              <div className="rail-head"><div className="dash-eyebrow">Countdown</div><a className="rail-link" href="/calendar">Edit exams</a></div>
+              <div className="count-row"><span>Last day of class</span><strong>{countdowns.lastClass == null ? "—" : `${countdowns.lastClass} days`}</strong></div>
+              <div className="count-row"><span>First final</span><strong className="gold">{countdowns.firstFinal == null ? "Not scheduled" : `${countdowns.firstFinal} days`}</strong></div>
+              {countdowns.firstFinalTitle && <div className="review-meta">{countdowns.firstFinalTitle}</div>}
               <div className="count-row"><span>Graduation</span><strong>{countdowns.graduation == null ? "—" : `${countdowns.graduation} days`}</strong></div>
             </article>}
           </aside>
