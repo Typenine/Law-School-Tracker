@@ -49,6 +49,11 @@ function elapsed(t: Timer): number {
 function stopped(t: Timer): Timer {
   return { ...t, elapsedMs: elapsed(t), running: false, startedAt: undefined };
 }
+function durationLabel(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const h = Math.floor(total / 60), m = total % 60;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
 function clock(ms: number): string {
   const s = Math.floor(Math.max(0, ms) / 1000);
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
@@ -201,7 +206,7 @@ export default function QuickStudyTimer({ courses, placement, onPlacementChange 
     }
     const total = hours * 60 + minutes;
     if (total < timer.creditedMinutes) {
-      setAdjustError("You already logged " + timer.creditedMinutes + " minutes from this timer. The total cannot be lower.");
+      setAdjustError("You already logged " + durationLabel(timer.creditedMinutes) + " from this timer. The total cannot be lower.");
       return;
     }
     setTimer(t => ({ ...stopped(t), elapsedMs: total * 60000 }));
@@ -302,7 +307,7 @@ export default function QuickStudyTimer({ courses, placement, onPlacementChange 
           {adjustError && <p className="text-sm text-rose-300" role="alert">{adjustError}</p>}
         </div>
       )}
-      <p className="mt-3 text-xs text-[#8da7c5]">{timer.running ? "Timer running, including when you leave this page." : hasTime ? "Paused. Resume, adjust your time, or finish to log it." : "Start whenever you are ready."}{timer.creditedMinutes ? " " + timer.creditedMinutes + " minutes already logged." : ""}</p>
+      <p className="mt-3 text-xs text-[#8da7c5]">{timer.running ? "Timer running, including when you leave this page." : hasTime ? "Paused. Resume, adjust your time, or finish to log it." : "Start whenever you are ready."}{timer.creditedMinutes ? " " + durationLabel(timer.creditedMinutes) + " already logged." : ""}</p>
       {action ? (
         <div role="dialog" aria-modal="true" aria-labelledby="quick-study-dialog-title" className="fixed inset-0 z-[20000] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/75" onClick={() => { if (!saving) setAction(null); }} />
@@ -310,7 +315,7 @@ export default function QuickStudyTimer({ courses, placement, onPlacementChange 
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="quick-study-dialog-title" className="text-lg font-semibold text-white">{action === "partial" ? "Log partial progress" : "Finish and log study time"}</h2>
-                <p className="mt-1 text-sm text-[#9bb9dd]">{minutesToLog} minute{minutesToLog === 1 ? "" : "s"} to record. No new task will be created. If the time is wrong, cancel and select Adjust time first.</p>
+                <p className="mt-1 text-sm text-[#9bb9dd]">{durationLabel(minutesToLog)} to record. No new task will be created. If the time is wrong, cancel and select Adjust time first.</p>
               </div>
               <button type="button" aria-label="Close" disabled={saving} onClick={() => setAction(null)} className="text-xl text-[#9bb9dd] hover:text-white">×</button>
             </div>
@@ -351,7 +356,7 @@ export default function QuickStudyTimer({ courses, placement, onPlacementChange 
             {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
             <div className="flex justify-end gap-3">
               <button type="button" disabled={saving} onClick={() => setAction(null)} className={secondary}>Cancel</button>
-              <button type="submit" disabled={saving || minutesToLog < 1} className="rounded-lg bg-[#ffcc00] px-4 py-2 text-sm font-semibold text-[#06152b] disabled:opacity-40">{saving ? "Saving..." : "Save " + minutesToLog + "m"}</button>
+              <button type="submit" disabled={saving || minutesToLog < 1} className="rounded-lg bg-[#ffcc00] px-4 py-2 text-sm font-semibold text-[#06152b] disabled:opacity-40">{saving ? "Saving..." : "Save " + durationLabel(minutesToLog)}</button>
             </div>
           </form>
         </div>

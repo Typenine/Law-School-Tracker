@@ -44,6 +44,14 @@ describe('critical workflows must survive UI edits', () => {
     assert.match(calendar, /editCalendarEvent/);
     assert.match(calendar, /editingEventId \? 'PATCH' : 'POST'/);
   });
+  it('task and quick-timer progress display hours and minutes rather than raw minutes', () => {
+    const today = read('app/page.tsx');
+    assert.match(today, /minutesLabel\(sessionMinutesByTask\.get\(upTask\.id\) \|\| 0\)\} logged/);
+    const timer = read('components/QuickStudyTimer.tsx');
+    assert.match(timer, /durationLabel\(timer\.creditedMinutes\) \+ " already logged/);
+    assert.match(timer, /durationLabel\(minutesToLog\)\} to record/);
+    assert.match(timer, /"Save " \+ durationLabel\(minutesToLog\)/);
+  });
   it('Today displays completed work and logged study separately', () => {
     const source = read('app/page.tsx');
     assert.match(source, /completedTodayTasks/);

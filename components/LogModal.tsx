@@ -31,7 +31,7 @@ function minutesToHM(min: number): string {
   const n = Math.max(0, Math.round(Number(min) || 0));
   const h = Math.floor(n / 60);
   const m = n % 60;
-  return `${h}:${String(m).padStart(2, '0')}`;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
 
 function extractPageRanges(title: string): string[] {
