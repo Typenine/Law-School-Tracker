@@ -685,7 +685,7 @@ export default function TodayPage() {
                   <button className="dash-secondary" onClick={() => void moveToTomorrow(upTask)}>Move to tomorrow</button>
                 </div>
                 <div className="up-progress"><span style={{ width: `${progressPercent}%` }} /></div>
-                <div className="up-progress-copy">{totalPages ? `${loggedPages} of ${totalPages} pages logged · ${progressPercent}% of this assignment` : `${sessionMinutesByTask.get(upTask.id) || 0} minutes logged · ${progressPercent}% of estimated time`}</div>
+                <div className="up-progress-copy">{totalPages ? `${loggedPages} of ${totalPages} pages logged · ${progressPercent}% of this assignment` : `${minutesLabel(sessionMinutesByTask.get(upTask.id) || 0)} logged · ${progressPercent}% of estimated time`}</div>
               </article>
             ) : <article className="dash-card empty-dash">Nothing is planned for today. Add a task or build the week plan to populate this dashboard.</article>}
 
